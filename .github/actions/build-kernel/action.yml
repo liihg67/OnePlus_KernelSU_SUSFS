@@ -1998,6 +1998,21 @@ runs:
         ccache -s | head -n 20
         echo "============================================"
         
+        # Override compiler string in kernel source to match factory AOSP clang
+        if [ -f init/version.c ]; then
+          python3 - <<'PYEOF'
+import re
+p = 'init/version.c'
+s = open(p).read()
+factory = 'Android (11368308, +pgo, +bolt, +lto, +mlgo, based on r510928) clang version 18.0.0 (https://android.googlesource.com/toolchain/llvm-project 477610d4d0d988e69dbc3fae4fe86bff3f07f2b5), LLD 18.0.0'
+# LINUX_COMPILER is defined as COMPILER_STRING from include/generated/compile.h
+# 我们改不了 compile.h（编译时生成），所以改成让 version.c 直接用硬编码
+s = re.sub(r'const char linux_compiler\[\] = COMPILER_STRING;',
+           'const char linux_compiler[] = "' + factory + '";', s)
+open(p,'w').write(s)
+print('patched init/version.c')
+PYEOF
+        fi
         make LD="$COMMON_KERNEL_FOLDER/ld-wrapper" HOSTLD="$COMMON_KERNEL_FOLDER/ld-wrapper" O="$OUT" gki_defconfig
         
         LOCAL_LOCALVERSION="${CUSTOM_LOCALVERSION:--OP-WILD}"
