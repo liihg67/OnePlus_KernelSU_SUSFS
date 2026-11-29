@@ -1998,60 +1998,6 @@ runs:
         ccache -s | head -n 20
         echo "============================================"
         
-        # Override compiler string in kernel source to match factory AOSP clang
-        if [ -f init/version.c ]; then
-          python3 - <<'PYEOF'
-import re
-p = 'init/version.c'
-s = open(p).read()
-factory = 'Android (11368308, +pgo, +bolt, +lto, +mlgo, based on r510928) clang version 18.0.0 (https://android.googlesource.com/toolchain/llvm-project 477610d4d0d988e69dbc3fae4fe86bff3f07f2b5), LLD 18.0.0'
-# LINUX_COMPILER is defined as COMPILER_STRING from include/generated/compile.h
-# 我们改不了 compile.h（编译时生成），所以改成让 version.c 直接用硬编码
-s = re.sub(r'const char linux_compiler\[\] = COMPILER_STRING;',
-           'const char linux_compiler[] = "' + factory + '";', s)
-open(p,'w').write(s)
-print('patched init/version.c')
-PYEOF
-        fi
-        make LD="$COMMON_KERNEL_FOLDER/ld-wrapper" HOSTLD="$COMMON_KERNEL_FOLDER/ld-wrapper" O="$OUT" gki_defconfig
-        
-        LOCAL_LOCALVERSION="${CUSTOM_LOCALVERSION:--OP-WILD}"
-        if [ -n "${LOCAL_LOCALVERSION:-}" ]; then
-          scripts/config --file "$OUT/.config" --set-str LOCALVERSION "${LOCAL_LOCALVERSION}"
-          scripts/config --file "$OUT/.config" -d LOCALVERSION_AUTO || true
-          sed -i 's/scm_version="$(scm_version --short)"/scm_version=""/' scripts/setlocalversion
-        fi
-        
-        if [ "${{ inputs.optimize_level }}" = "O3" ]; then
-          scripts/config --file "$OUT/.config" -d CC_OPTIMIZE_FOR_PERFORMANCE -e CC_OPTIMIZE_FOR_PERFORMANCE_O3
-          KCFLAGS_EXTRA="-O3"
-        else
-          scripts/config --file "$OUT/.config" -e CC_OPTIMIZE_FOR_PERFORMANCE -d CC_OPTIMIZE_FOR_PERFORMANCE_O3
-          KCFLAGS_EXTRA="-O2"
-        fi
-        
-        case "$OP_BRANCH" in
-          wild/sm8750|wild/sm8850|wild/sm8845)
-            KCFLAGS_EXTRA="-mcpu=oryon-1 ${KCFLAGS_EXTRA}"
-            ;;
-        esac
-        
-        scripts/config --file "$OUT/.config" -e LTO_CLANG -d LTO_CLANG_NONE -d LTO_CLANG_THIN -d LTO_CLANG_FULL
-        
-        case "${{ env.OP_LTO}}" in
-          "none") scripts/config --file "$OUT/.config" -e LTO_CLANG_NONE ;;
-          "thin") scripts/config --file "$OUT/.config" -e LTO_CLANG_THIN ;;
-          "full") scripts/config --file "$OUT/.config" -e LTO_CLANG_FULL ;;
-          *)
-            echo "::error::Unsupported LTO option: ${{ env.OP_LTO}}"
-            exit 1
-            ;;
-        esac
-        
-        if [ "$OP_MODEL" = "OP-N6X" ] || [ "$OP_MODEL" = "OP-N6" ] || [ "$OP_MODEL" = "OP-N6-5.15.180" ]; then
-          scripts/config --file "$OUT/.config" -d OPLUS_NFC
-        fi
-
         
         make LD="$COMMON_KERNEL_FOLDER/ld-wrapper" HOSTLD="$COMMON_KERNEL_FOLDER/ld-wrapper" O="$OUT" olddefconfig
         
