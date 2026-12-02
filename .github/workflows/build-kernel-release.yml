@@ -1318,3 +1318,4 @@ jobs:
               echo "- \`$name\` (${size_mb} MB)" >> $GITHUB_STEP_SUMMARY
             fi
           done
+# local fork: enable workflow_dispatch (avc-log-spoof build)
