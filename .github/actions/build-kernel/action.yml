@@ -1259,6 +1259,7 @@ runs:
         CONFIG_KSU_SUSFS_OPEN_REDIRECT=y
         CONFIG_KSU_SUSFS_SUS_MAP=y
         CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER=y
+        CONFIG_KSU_SUSFS_AVC_LOG_SPOOFING=y
         CONFIG_KSU_SUSFS_SUS_SU=n
         EOF
         
@@ -2458,3 +2459,4 @@ runs:
         github_token: ${{ inputs.github_token }}
         working_dir: "./main-source"
         compression_level: 6
+
